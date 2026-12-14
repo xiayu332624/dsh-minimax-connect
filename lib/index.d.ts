@@ -1523,6 +1523,14 @@ interface PoolAccountStatus {
   id: string;
   /** The name the person gave it ("账号 1" until renamed). */
   label: string;
+  /**
+   * The label to render, with a phone number masked (`176****7130`).
+   *
+   * The label is usually the number the account signs in with, and that number
+   * is the account. Show this field; send back `label` when renaming, so the
+   * mask is never written into the pool.
+   */
+  displayLabel: string;
   /** The region its credential belongs to. */
   region: string;
   /** Whether this account serves model requests now. */

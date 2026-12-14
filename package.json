@@ -2,7 +2,7 @@
   "name": "dsh-minimax-connect",
   "displayName": "DSH MiniMax Connect",
   "description": "Brings the MiniMax Code models into DSH with a live model catalog, unattended daily check-in, a multi-account pool and a working credit panel. Fork of dsh-connect-minimaxcode. · fork 版：自动签到、多账号池与积分面板修复。",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "author": "abner",
   "contributors": [
     {
