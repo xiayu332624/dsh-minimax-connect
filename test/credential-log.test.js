@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
 	CREDENTIAL_LOG_FILENAME,
+	CREDENTIAL_LOG_MAX_BYTES,
 	appendCredentialEvent,
 	credentialLogPath,
 	redactSecrets
@@ -61,7 +62,7 @@ describe("credentialLogPath", () => {
 describe("appendCredentialEvent", () => {
 	it("records the account, the reason and the upstream wording verbatim", async () => {
 		await appendCredentialEvent({
-			event: "refresh-refused",
+			event: "credential-refused",
 			accountId: "acc_bea1402e",
 			label: "17602177130",
 			region: "cn",
@@ -74,7 +75,7 @@ describe("appendCredentialEvent", () => {
 		expect(lines).toHaveLength(1);
 		const entry = JSON.parse(lines[0]);
 		expect(entry).toMatchObject({
-			event: "refresh-refused",
+			event: "credential-refused",
 			accountId: "acc_bea1402e",
 			label: "17602177130",
 			region: "cn",
@@ -87,23 +88,41 @@ describe("appendCredentialEvent", () => {
 	});
 
 	it("appends instead of replacing, so a sequence of failures survives", async () => {
-		await appendCredentialEvent({ event: "refresh-refused", accountId: "a" }, env());
-		await appendCredentialEvent({ event: "refresh-refused", accountId: "b" }, env());
+		await appendCredentialEvent({ event: "credential-refused", accountId: "a" }, env());
+		await appendCredentialEvent({ event: "credential-refused", accountId: "b" }, env());
 		const lines = (await readFile(credentialLogPath(env()), "utf8")).trim().split("\n");
 		expect(lines.map((line) => JSON.parse(line).accountId)).toEqual(["a", "b"]);
 	});
 
 	it("creates the log directory when it does not exist yet", async () => {
 		await expect(stat(join(home, "logs"))).rejects.toThrow();
-		await appendCredentialEvent({ event: "refresh-refused", accountId: "a" }, env());
+		await appendCredentialEvent({ event: "credential-refused", accountId: "a" }, env());
 		await expect(stat(join(home, "logs"))).resolves.toBeDefined();
+	});
+
+	it("rotates to .log.1 once the trail is too long, and keeps appending", async () => {
+		await appendCredentialEvent({ event: "credential-refused", accountId: "old" }, env());
+		const path = credentialLogPath(env());
+		// Grow past the cap without going through the writer, so the next append
+		// is the one that has to notice.
+		const padding = "x".repeat(CREDENTIAL_LOG_MAX_BYTES + 10);
+		await writeFile(path, `${JSON.stringify({ event: "filler", padding })}\n`, "utf8");
+		await appendCredentialEvent({ event: "credential-refused", accountId: "new" }, env());
+
+		const rotated = await readFile(`${path}.1`, "utf8");
+		expect(rotated).toContain('"filler"');
+		const current = await readFile(path, "utf8");
+		expect(current.trim().split("\n")).toHaveLength(1);
+		expect(JSON.parse(current.trim()).accountId).toBe("new");
+		// The replacement file starts short again, which is the point of rotating.
+		expect((await stat(path)).size).toBeLessThan(CREDENTIAL_LOG_MAX_BYTES);
 	});
 
 	it("never writes a token, even when the upstream quotes one back", async () => {
 		const access = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLWhlcmU";
 		const refresh = "refresh-0123456789abcdef0123456789abcdef";
 		await appendCredentialEvent({
-			event: "refresh-refused",
+			event: "credential-refused",
 			accountId: "acc_ae8a2f1b",
 			message: `{"error":"invalid_grant","refresh_token":"${refresh}","access_token":"${access}"}`,
 			credential: { accessToken: access, refreshToken: refresh }
@@ -126,7 +145,7 @@ describe("appendCredentialEvent", () => {
 	it("never throws when the log cannot be written, so logging cannot fail a refresh", async () => {
 		// A file where the log directory should be: mkdir and append both fail.
 		await writeFile(join(home, "logs"), "not a directory", "utf8");
-		await expect(appendCredentialEvent({ event: "refresh-refused", accountId: "a" }, env())).resolves.toBeUndefined();
+		await expect(appendCredentialEvent({ event: "credential-refused", accountId: "a" }, env())).resolves.toBeUndefined();
 	});
 });
 
@@ -150,9 +169,23 @@ describe("call sites in lib/index.js", () => {
 		expect(body.slice(0, end)).toMatch(/logCredentialFailure\(|appendCredentialEvent\(/);
 	});
 
+	it("records the upstream wording with a refusal, not just a constant reason", () => {
+		// `reason` is always the literal "credential-rejected", so on its own the
+		// refusal line cannot say what the server objected to. The message the
+		// caller already holds is the only part of the record that can.
+		const body = functionBody(source, "const blockAccount = (account, message)");
+		expect(body).toMatch(/\.\.\.message === void 0 \? \{\} : \{ message \}/);
+		// And every refusal funnel passes one through, so the field is not dead.
+		expect(source).not.toMatch(/(?<!un)blockAccount\(account\);/);
+	});
+
 	it("logs a revocation, which is the point of no return for an account", () => {
-		const body = functionBody(source, "const revokePluginCredential = async ()");
-		expect(body).toMatch(/logCredentialFailure\(|appendCredentialEvent\(/);
+		// Awaited, not fire-and-forget: the pool file is rewritten on the next
+		// line and a late append would race the process going quiet.
+		const body = functionBody(source, "const revokePluginCredential = async (message)");
+		expect(body).toMatch(/await appendCredentialEvent\(/);
+		// The real upstream wording wins over the canned fallback when present.
+		expect(body).toMatch(/message: message \?\? /);
 	});
 
 	it("logs a renewal whose outcome is unknown, which today leaves no mark at all", () => {
