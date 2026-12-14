@@ -2,7 +2,7 @@
   "name": "dsh-minimax-connect",
   "displayName": "DSH MiniMax Connect",
   "description": "Brings the MiniMax Code models into DSH with a live model catalog, unattended daily check-in, a multi-account pool and a working credit panel. Fork of dsh-connect-minimaxcode. · fork 版：自动签到、多账号池与积分面板修复。",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "author": "abner",
   "contributors": [
     {
@@ -46,7 +46,7 @@
   "type": "module",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.1.6-alpha.2 <0.3.0-0"
+    "dsh": ">=0.1.6-alpha.2 <0.4.0-0"
   },
   "icon": "./icon.svg",
   "main": "lib/index.js",
@@ -91,13 +91,13 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.4 <5.0.0",
-    "@deepseek-ai/dsh-atomic-write": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-attachment": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-home-paths": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.1.6-alpha.2 <0.3.0-0",
-    "@deepseek-ai/dsh-settings": ">=0.1.6-alpha.2 <0.3.0-0",
+    "@deepseek-ai/dsh-atomic-write": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-attachment": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-home-paths": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.1.6-alpha.2 <0.4.0-0",
+    "@deepseek-ai/dsh-settings": ">=0.1.6-alpha.2 <0.4.0-0",
     "@deepseek-ai/schemastery": ">=3.18.4 <4.0.0",
     "@earendil-works/pi-ai": ">=0.85.1"
   },
