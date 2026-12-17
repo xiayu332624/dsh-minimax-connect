@@ -594,6 +594,22 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.7.9 (2026-12-17)
+
+> The version is **patch**: this release fixes one defect — the daily check-in kept "succeeding" without ever crediting points. No new configuration key, no interface change.
+
+#### Check-in: signed requests, and only record a claim once it lands
+
+- **Signed the way the desktop app (3.1.26) signs**: the server answers an unsigned check-in/status request with a success-shaped body that credits nothing; the plugin then recorded the day as claimed and never retried. Requests now carry the desktop query fields (`unix`, `timezone_offset`, `desktop_version`, ...), the `yy` / `x-signature` / `x-timestamp` headers and the desktop UA, and claimed points actually land (all six pool accounts credited 400 points in the live check).
+- **Server cycle is authoritative**: the local `lastClaimDay` no longer skips a claim — a value written by the old version is exactly the claim that never landed. Whether today is claimable is decided by the server's `signin/status` cycle.
+- **Record a claim only after it lands**: after the claim response the plugin re-reads today's status and writes `lastClaimDay` only when it says claimed; otherwise it reports "签到未到账，今日仍可领取" and leaves the day retryable for the next sweep.
+- **401 renewal replay unchanged**: the claim goes through `callWithRenewedCredential`, so a stale token is still force-renewed once and retried.
+
+#### Deliberately not done
+
+- **No change to the check-in cycle or points rules**: still one cycle per day, 400 points, same expiry rules.
+- **No signing added to other account endpoints**: only the sign-in status and claim calls are signed.
+
 ### 0.7.3 (2026-12-12)
 
 > The version is **patch**: this release fixes one defect — a renewal race could mark a healthy account as refused and force a re-login. No new configuration key, no interface change.
