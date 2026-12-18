@@ -594,6 +594,21 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.8.0 (2026-12-18)
+
+> The version is **minor**: this release rearranges the first row of the plugin page — the Plan column on the right is gone, and the daily check-in block moves up next to the credits. No new configuration key, no interface change.
+
+#### The first row is now credits plus check-in
+
+- **Removed the Plan column** at the top right of the main card (the one that used to read "response carried no rate-limit windows").
+- **Moved the daily check-in up to the first row**: the check-in block no longer sits below the credits card, it sits beside it as the second column; its style now comes from the caller instead of carrying its own divider.
+- **Plan information is not lost**: the quota and Plan details are still in the plugin details page under the collapsible "diagnostics" section.
+
+#### Deliberately not done
+
+- **No change to the check-in logic or endpoints**: request signing, "record only once it lands" and the 401 renewal replay all stay as they were.
+- **No Plan code removed**: the Plan row and the quota notices are still used by the details page.
+
 ### 0.7.9 (2026-12-17)
 
 > The version is **patch**: this release fixes one defect — the daily check-in kept "succeeding" without ever crediting points. No new configuration key, no interface change.
