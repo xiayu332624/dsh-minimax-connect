@@ -594,6 +594,23 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.8.1 (2026-12-19)
+
+> The version is **patch**: this release fixes one defect — switching accounts carried credits into another account's slot, and the dialog credit read 0. No new configuration key, no interface change.
+
+#### Credits follow their owner, not "the current account"
+
+- **Each slot remembers who it belongs to**: the module-level read variables used to be written back to whichever account `pool.currentId` pointed at. A switch changes `currentId` before its awaits finish, so an in-flight read of the old account wrote its balance into the new account's slot, swapping or zeroing balances. The variables now carry `activeSlotId` (the account they actually belong to) and writes land only in that slot.
+- **A switch moves the slot at once**: `activateAccount` calls `useSlot(id)` before changing `currentId`, so the next read starts from the new account's slot instead of the old one.
+- **In-flight reads never write to the wrong owner**: `refreshCredits` records the account it started for, checks both `currentPoolAccount()` and `activeSlotId` before applying, drops the result on a mismatch, writes only to the owner's slot, and re-checks before mirroring into the module variables.
+- **Check-in and claim likewise**: `refreshSignin` and `performClaim` write results to the slot of the account they started for and only touch the panel while that account is still active; `revokePluginCredential` clears only the revoked slot.
+- **Removing the current account moves the slot first**: `poolRemove` calls `useSlot(next)` before continuing.
+
+#### Deliberately not done
+
+- **No change to credit endpoints or refresh cadence**: automatic/manual refresh and the 401 renewal replay stay as they were.
+- **No change to the pool file format**: only in-memory slot ownership changed.
+
 ### 0.8.0 (2026-12-18)
 
 > The version is **minor**: this release rearranges the first row of the plugin page — the Plan column on the right is gone, and the daily check-in block moves up next to the credits. No new configuration key, no interface change.
