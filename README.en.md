@@ -594,6 +594,22 @@ Every entry in the changelog opens with why it is that level, and with **what th
 
 This fork restarts its version numbers at `0.1.0`. The section below it is the upstream history up to `0.11.0`, kept as it was for reference. Each entry opens the same way: why it is that level, and what the release deliberately did not do.
 
+### 0.8.2 (2026-12-20)
+
+> The version is **patch**: this release fixes one defect — a credential the authorization server explicitly rejects with `invalid_grant` used to be retried every five minutes, and the card kept saying "Credential refused — retrying at ...". No new configuration key, no interface change.
+
+#### Accounts whose renewal is permanently refused stop spinning
+
+- **Read the server's reason**: on `HTTP 400/401`, `refreshPluginCredential` reads the OAuth error code (`error` / `error_description`) from the token endpoint's response and carries only the code into the message (e.g. `续期失败: HTTP 400 invalid_grant: ...`); tokens themselves stay redacted.
+- **`invalid_grant` is recorded as permanent**: when `blockAccount` sees `invalid_grant` it sets `credentialDead: true` and drops `blockedUntilMs`; the account is then never available again, `isAvailable` keeps it out of rotation, `ensureAccountCredential` no longer exchanges it for a token, and `markAccountFailure` will not turn the mark back into a five-minute retry.
+- **Other refusals are unchanged**: a plain `HTTP 400/401` without `invalid_grant`, a 5xx, or a dropped connection still clears after the original five-minute wait.
+- **A successful test or sign-in clears the mark**: a successful `poolTest` membership read or a successful `login-poll` sign-in deletes `credentialDead`; `unblockAccount` clears it too.
+
+#### Deliberately not done
+
+- **No automatic sign-in**: `invalid_grant` means the refresh token is dead and only a fresh sign-in can fix it; the plugin will not try to sign in on the user's behalf.
+- **No change to the token endpoint or request signing**: the refresh request is unchanged; only the error code in the response body is parsed.
+
 ### 0.8.1 (2026-12-19)
 
 > The version is **patch**: this release fixes one defect — switching accounts carried credits into another account's slot, and the dialog credit read 0. No new configuration key, no interface change.

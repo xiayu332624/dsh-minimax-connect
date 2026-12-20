@@ -556,6 +556,22 @@ OAuth 令牌有效期约 1 小时，**由桌面 App 自己续期**。插件**只
 
 本 fork 的版本号从 `0.1.0` 重新起算。下一节是 fork 之前的上游历史（止于 `0.11.0`），保留原样以便对照。每一版的开头同样写着为什么是该级别、以及刻意没做什么。
 
+### 0.8.2（2026-12-20）
+
+> 版本号是 **patch**：这一版修一处缺陷 —— 续期被服务端以 `invalid_grant` 明确拒绝的凭据，过去仍按 5 分钟一轮反复重试，卡片一直显示「凭据被拒，N 后自动重试」。没有新增配置项、没有接口变化。
+
+#### 续期被永久拒绝的账号不再空转
+
+- **读出服务端的拒绝原因**：`refreshPluginCredential` 在 `HTTP 400/401` 时读取令牌端点返回的 OAuth 错误码（`error` / `error_description`），只把错误码带进消息（如 `续期失败: HTTP 400 invalid_grant: ...`），令牌本身仍被脱敏。
+- **`invalid_grant` 记成永久拒绝**：`blockAccount` 见到 `invalid_grant` 时给账号标上 `credentialDead: true` 并去掉 `blockedUntilMs`；此时无论等多久，`isAvailable` 都为假，账号不再参与轮换，`ensureAccountCredential` 不再拿它去换 token，`markAccountFailure` 也不会再把这个标记改回 5 分钟重试。
+- **其余拒绝保持不变**：普通 `HTTP 400/401`（没有 `invalid_grant`）、5xx、断网仍按原来的 5 分钟定时解除。
+- **手动「测试」与重新登录清掉标记**：`poolTest` 成功读取会员信息，或 `login-poll` 重新登录成功，都会删掉 `credentialDead`；`unblockAccount` 也会一并清除。
+
+#### 刻意没做
+
+- **不自动重登**：`invalid_grant` 意味着 refresh token 已失效，只能重新扫码/登录；插件不会尝试代替用户登录。
+- **不改令牌端点与请求签名**：续期请求本身不变，只是多读了错误响应体里的错误码。
+
 ### 0.8.1（2026-12-19）
 
 > 版本号是 **patch**：这一版修一处缺陷 —— 切换账号时积分会串到别的账号名下，对话框里积分突然变成 0。没有新增配置项、没有接口变化。
